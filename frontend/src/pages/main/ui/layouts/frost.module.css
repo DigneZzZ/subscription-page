@@ -849,6 +849,11 @@
     transform: translateX(-50%);
 }
 
+.coachTip[data-dismissible] {
+    cursor: pointer;
+    pointer-events: auto;
+}
+
 .coachTip[data-align='start'] {
     --coach-arrow-left: 26px;
 

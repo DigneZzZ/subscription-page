@@ -277,7 +277,17 @@ export const FrostLayout = (props: ILayoutProps) => {
         hasDownload: Boolean(download)
     })
     const coachConnectTip = coach.step === 'connect' && (
-        <span aria-hidden className={classes.coachTip}>
+        <span
+            aria-hidden
+            className={classes.coachTip}
+            data-dismissible
+            onClick={(event) => {
+                // The hint sits inside the connect link: hide it without following the link.
+                event.preventDefault()
+                event.stopPropagation()
+                coach.complete()
+            }}
+        >
             {download
                 ? local('После установки нажмите сюда', 'After installing, tap here')
                 : local('Нажмите, чтобы подключиться', 'Tap here to connect')}

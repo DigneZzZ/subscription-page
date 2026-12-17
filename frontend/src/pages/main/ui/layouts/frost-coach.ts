@@ -5,6 +5,7 @@ export type TFrostCoachStep = 'connect' | 'download' | null
 const STORAGE_KEY = 'frost-coach-done'
 const START_DELAY_MS = 2000
 const DOWNLOAD_TIP_MS = 2000
+const CONNECT_TIP_MS = 5000
 
 const isDone = () => {
     try {
@@ -16,8 +17,9 @@ const isDone = () => {
 
 /**
  * First-visit hints: "download here" over the download button, then
- * "after installing, tap here" over the connect button. Shown until the user
- * taps connect once (remembered in localStorage).
+ * "after installing, tap here" over the connect button (auto-hides after 5 s).
+ * Shown on each visit until the user taps connect or taps the hint itself
+ * (remembered in localStorage).
  */
 export const useFrostCoach = ({ enabled, hasDownload }: { enabled: boolean; hasDownload: boolean }) => {
     const [step, setStep] = useState<TFrostCoachStep>(null)
@@ -30,12 +32,10 @@ export const useFrostCoach = ({ enabled, hasDownload }: { enabled: boolean; hasD
             return undefined
         }
         const timers: ReturnType<typeof setTimeout>[] = []
-        if (hasDownload) {
-            timers.push(setTimeout(() => setStep('download'), START_DELAY_MS))
-            timers.push(setTimeout(() => setStep('connect'), START_DELAY_MS + DOWNLOAD_TIP_MS))
-        } else {
-            timers.push(setTimeout(() => setStep('connect'), START_DELAY_MS))
-        }
+        const connectAt = hasDownload ? START_DELAY_MS + DOWNLOAD_TIP_MS : START_DELAY_MS
+        if (hasDownload) timers.push(setTimeout(() => setStep('download'), START_DELAY_MS))
+        timers.push(setTimeout(() => setStep('connect'), connectAt))
+        timers.push(setTimeout(() => setStep(null), connectAt + CONNECT_TIP_MS))
         return () => timers.forEach(clearTimeout)
     }, [active, hasDownload])
 

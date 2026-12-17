@@ -832,3 +832,25 @@ test('Frost coach hints point to download, then connect, until connect is tapped
     await page.clock.runFor(5000)
     await expect(tip).toHaveCount(0)
 })
+
+test('Frost connect hint hides after 5 seconds or when tapped', async ({ page }) => {
+    await page.clock.install()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/?layout=frost')
+    const tip = page.locator('[class*="coachTip"]')
+
+    await page.clock.runFor(4100)
+    await expect(tip).toHaveText('После установки нажмите сюда')
+    await page.clock.runFor(5000)
+    await expect(tip).toHaveCount(0)
+
+    await page.reload()
+    await page.clock.runFor(4100)
+    await tip.click({ force: true })
+    await expect(tip).toHaveCount(0)
+    await expect(page).toHaveURL(/layout=frost/)
+
+    await page.reload()
+    await page.clock.runFor(10000)
+    await expect(tip).toHaveCount(0)
+})
