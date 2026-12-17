@@ -24,12 +24,12 @@ const expiryScenarios = {
     'expiry-indefinite': { daysLeft: 26000, expiresAt: '2099-01-01T12:00:00Z' }
 }
 const trafficScenarios = new Map([
-    ['traffic-partial', { limit: 100, used: 28 }],
-    ['traffic-low', { limit: 100, used: 80 }],
-    ['traffic-critical', { limit: 100, used: 95 }],
-    ['traffic-nearly-depleted', { limit: 100, used: 99.75 }],
-    ['traffic-depleted', { limit: 100, used: 100 }],
     ['expired-depleted', { limit: 100, used: 100 }],
+    ['traffic-critical', { limit: 100, used: 95 }],
+    ['traffic-depleted', { limit: 100, used: 100 }],
+    ['traffic-low', { limit: 100, used: 80 }],
+    ['traffic-nearly-depleted', { limit: 100, used: 99.75 }],
+    ['traffic-partial', { limit: 100, used: 28 }],
     ['unlimited', { limit: 0, used: 0 }]
 ])
 // Stand-in for Chatwoot's /packs/js/sdk.js: records every SDK call on
@@ -140,6 +140,25 @@ const app = (name, featured) => ({
         }
     ]
 })
+
+const DEFAULT_CATALOG = [
+    { id: 101, months: 1, amount: 199, currency: 'RUB', name: '1 месяц' },
+    { id: 102, months: 3, amount: 499, currency: 'RUB', name: '3 месяца' },
+    { id: 103, months: 12, amount: 1490, currency: 'RUB', name: '12 месяцев' }
+]
+
+const SHM_CATALOG = [
+    { id: 1, name: 'VPN 12 XL PRO', description: '900Гб трафика в месяц 10 одновременных подключений', amount: 7400, currency: 'RUB', months: 12 },
+    { id: 2, name: 'VPN 12 PRO', description: '450Гб трафика в месяц 10 одновременных подключений', amount: 5900, currency: 'RUB', months: 12 },
+    { id: 3, name: 'VPN 1 ULTRA', description: '3ТБ трафика в месяц 20 одновременных подключений', amount: 1690, currency: 'RUB', months: 1 },
+    { id: 4, name: 'VPN 6 PRO XL', description: '900Гб трафика в месяц 10 одновременных подключений', amount: 3900, currency: 'RUB', months: 6 },
+    { id: 5, name: 'VPN 6 PRO', description: '450Гб трафика в месяц 10 одновременных подключений', amount: 2690, currency: 'RUB', months: 6 },
+    { id: 6, name: 'Семейный MAX', description: '15 ТБ трафика в месяц 50 одновременных подключений', amount: 38000, currency: 'RUB', months: 12 },
+    { id: 7, name: 'VPN 3 PRO XL', description: '900Гб трафика в месяц 10 одновременных подключений', amount: 2200, currency: 'RUB', months: 3 },
+    { id: 8, name: 'VPN 1 PRO XL', description: '900Гб трафика в месяц 10 одновременных подключений', amount: 790, currency: 'RUB', months: 1 },
+    { id: 9, name: 'VPN 1 PRO', description: '450Гб трафика в месяц 10 одновременных подключений', amount: 440, currency: 'RUB', months: 1 },
+    { id: 10, name: 'VPN 3 PRO', description: '450Гб трафика в месяц 10 одновременных подключений', amount: 1290, currency: 'RUB', months: 3 }
+]
 
 export function fixture(scenario = 'multiple', lang = 'ru') {
     const labels = {
@@ -272,26 +291,10 @@ const server = createServer(async (req, res) => {
                 panelData: base64(panel),
                 paymentUrl: scenario === 'external-payment' ? 'https://payment.example/renew' : '',
                 paymentTariffs: base64(
-                    ['no-payment', 'external-payment'].includes(scenario) ||
+                    ['external-payment', 'no-payment'].includes(scenario) ||
                     options.get('catalog') === 'off'
                         ? []
-                        : [
-                            { id: 101, months: 1, amount: 199, currency: 'RUB', name: '1 месяц' },
-                            {
-                                id: 102,
-                                months: 3,
-                                amount: 499,
-                                currency: 'RUB',
-                                name: '3 месяца'
-                            },
-                            {
-                                id: 103,
-                                months: 12,
-                                amount: 1490,
-                                currency: 'RUB',
-                                name: '12 месяцев'
-                            }
-                        ]
+                        : options.get('catalog') === 'shm' ? SHM_CATALOG : DEFAULT_CATALOG
                 ),
                 paymentReset:
                     ['1', 'shm'].includes(options.get('reset'))
@@ -309,7 +312,7 @@ const server = createServer(async (req, res) => {
                 // ?chatwoot=1 → widget on an "external" base URL (the preview origin), page launcher;
                 // ?chatwoot=proxy → CHATWOOT_PROXY mode: empty base URL, SDK from the page origin;
                 // ?chatwoot=native → CHATWOOT_LAUNCHER=native: Chatwoot's own bubble, no page button.
-                ...(['1', 'proxy', 'native'].includes(options.get('chatwoot') || '')
+                ...(['1', 'native', 'proxy'].includes(options.get('chatwoot') || '')
                     ? {
                         chatwootBaseUrl: options.get('chatwoot') === 'proxy' ? '' : previewOrigin,
                         chatwootWebsiteToken: 'preview-token',

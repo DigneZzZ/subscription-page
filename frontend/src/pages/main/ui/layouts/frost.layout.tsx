@@ -1,5 +1,6 @@
 import {
     IconAlertCircle,
+    IconArrowsDownUp,
     IconBrandAndroid,
     IconBrandApple,
     IconBrandTelegram,
@@ -12,6 +13,7 @@ import {
     IconCopy,
     IconDeviceDesktop,
     IconDeviceMobile,
+    IconDevices,
     IconDeviceTv,
     IconDownload,
     IconHome,
@@ -45,6 +47,12 @@ import { useAppConfig } from '@entities/app-config-store'
 import { useSupportEmail } from '@entities/support-store'
 import { useTranslation } from '@shared/hooks'
 
+import {
+    buildTariffGroups,
+    formatPeriod,
+    formatTraffic,
+    IFrostTariff
+} from './frost-tariffs'
 import brandLogo from '../../../../assets/frost/mark.svg'
 import happIcon from '../../../../assets/frost/happ.jpg'
 import incyIcon from '../../../../assets/frost/incy.jpg'
@@ -149,7 +157,7 @@ export const FrostLayout = (props: ILayoutProps) => {
     const [instructionsOpen, setInstructionsOpen] = useState(false)
     const [secondDeviceOpen, setSecondDeviceOpen] = useState(false)
     const [shopOpen, setShopOpen] = useState(false)
-    const [selectedTariffIndex, setSelectedTariffIndex] = useState(0)
+    const [selectedTariffIndex, setSelectedTariffIndex] = useState<null | number>(null)
     const [instructionCopied, setInstructionCopied] = useState('')
     const [instructionError, setInstructionError] = useState(false)
     const [connectAttempt, setConnectAttempt] = useState(0)
@@ -207,13 +215,20 @@ export const FrostLayout = (props: ILayoutProps) => {
         : local('Напишите нам', 'Contact support')
     const { logoUrl } = config.brandingSettings
     const logo = logoUrl && !logoUrl.includes('docs.rw') ? logoUrl : brandLogo
-    const selectedTariff = tariffs[selectedTariffIndex] ?? tariffs[0]
+    const tariffGroups = useMemo(() => buildTariffGroups(tariffs), [tariffs])
+    const defaultTariffIndex = tariffGroups[0]?.items[0]?.index ?? 0
+    const activeTariffIndex =
+        selectedTariffIndex !== null && tariffs[selectedTariffIndex]
+            ? selectedTariffIndex
+            : defaultTariffIndex
+    const selectedTariff = tariffs[activeTariffIndex]
     const price = selectedTariff ? formatAmount(selectedTariff.amount, selectedTariff.currency) : ''
-    const period = (months: number, days = 0) =>
-        months > 0 ? `${months} ${local('мес.', 'mo.')}` : `${days} ${local('дн.', 'days')}`
+    const period = (months: number, days = 0) => formatPeriod(months, days, ru, true)
     const tariffLabel = selectedTariff
         ? (selectedTariff.name ?? period(selectedTariff.months, selectedTariff.days))
         : ''
+    const tariffPeriodLabel =
+        selectedTariff?.name != null ? period(selectedTariff.months, selectedTariff.days) : ''
     const tariffParam =
         selectedTariff?.id != null
             ? `id=${encodeURIComponent(selectedTariff.id)}`
@@ -317,6 +332,89 @@ export const FrostLayout = (props: ILayoutProps) => {
         } else {
             window.open(url, '_blank', 'noopener,noreferrer')
         }
+    }
+    const renderTariff = (item: IFrostTariff, showPeriod: boolean) => {
+        const { tariff } = item
+        const selected = item.index === activeTariffIndex
+        const chips = [
+            showPeriod && (
+                <span className={classes.tariffChip} key="period">
+                    <IconCalendar aria-hidden size={14} />
+                    {period(tariff.months, tariff.days)}
+                </span>
+            ),
+            item.devices !== undefined && (
+                <span
+                    className={clsx(
+                        classes.tariffChip,
+                        item.devicesBoosted && classes.tariffChipBoosted
+                    )}
+                    key="devices"
+                    title={local('Устройств одновременно', 'Simultaneous devices')}
+                >
+                    <IconDevices aria-hidden size={14} />
+                    {item.devices}
+                </span>
+            ),
+            item.traffic && (
+                <span
+                    className={clsx(
+                        classes.tariffChip,
+                        item.boosted && classes.tariffChipBoosted
+                    )}
+                    key="traffic"
+                    title={local('Трафик в месяц', 'Traffic per month')}
+                >
+                    <IconArrowsDownUp aria-hidden size={14} />
+                    {formatTraffic(item.traffic, ru)}
+                </span>
+            )
+        ].filter(Boolean)
+        const parsed = item.devices !== undefined || item.traffic !== undefined
+
+        return (
+            <button
+                aria-checked={selected}
+                aria-label={[
+                    tariff.name ?? period(tariff.months, tariff.days),
+                    tariff.description,
+                    formatAmount(tariff.amount, tariff.currency)
+                ]
+                    .filter(Boolean)
+                    .join(', ')}
+                className={clsx(classes.tariff, selected && classes.tariffSelected)}
+                key={tariff.id ?? item.index}
+                onClick={() => setSelectedTariffIndex(item.index)}
+                role="radio"
+                title={tariff.description || undefined}
+                type="button"
+            >
+                <span aria-hidden className={classes.tariffRadio} />
+                <span className={classes.tariffBody}>
+                    <span className={classes.tariffName}>
+                        <b>{tariff.name ?? period(tariff.months, tariff.days)}</b>
+                        {item.savingPercent && (
+                            <span className={classes.tariffBadge}>−{item.savingPercent}%</span>
+                        )}
+                    </span>
+                    {chips.length > 0 && <span className={classes.tariffChips}>{chips}</span>}
+                    {!parsed && tariff.description && (
+                        <span className={classes.tariffDescription}>{tariff.description}</span>
+                    )}
+                </span>
+                <span className={classes.tariffPriceBox}>
+                    <strong className={classes.tariffPrice}>
+                        {formatAmount(tariff.amount, tariff.currency)}
+                    </strong>
+                    {item.perMonth !== undefined && (
+                        <small>
+                            {formatAmount(item.perMonth, tariff.currency)}
+                            {local('/мес', '/mo')}
+                        </small>
+                    )}
+                </span>
+            </button>
+        )
     }
     const navigate = (next: View) => {
         setView(next)
@@ -779,36 +877,37 @@ export const FrostLayout = (props: ILayoutProps) => {
                                 <IconChevronDown aria-hidden size={17} />
                             </button>
                             {shopOpen && (
-                                <div className={classes.tariffList}>
-                                    {tariffs.map((tariff, index) => (
-                                        <button
-                                            aria-pressed={index === selectedTariffIndex}
-                                            className={clsx(
-                                                classes.tariff,
-                                                index === selectedTariffIndex &&
-                                                    classes.tariffSelected
-                                            )}
-                                            key={tariff.id ?? index}
-                                            onClick={() => setSelectedTariffIndex(index)}
-                                            type="button"
-                                        >
-                                            <span aria-hidden className={classes.tariffRadio} />
-                                            <span>
-                                                <b>
-                                                    {tariff.name ??
-                                                        period(tariff.months, tariff.days)}
-                                                </b>
-                                                {tariff.description && (
-                                                    <span className={classes.tariffDescription}>
-                                                        {tariff.description}
-                                                    </span>
+                                <div
+                                    aria-label={ru ? 'Тарифы' : 'Plans'}
+                                    className={classes.tariffList}
+                                    role="radiogroup"
+                                >
+                                    {tariffGroups.map((group) =>
+                                        group.items.length > 1 ? (
+                                            <div
+                                                aria-label={formatPeriod(
+                                                    group.months,
+                                                    group.days,
+                                                    ru
                                                 )}
-                                            </span>
-                                            <strong className={classes.tariffPrice}>
-                                                {formatAmount(tariff.amount, tariff.currency)}
-                                            </strong>
-                                        </button>
-                                    ))}
+                                                className={classes.tariffPeriod}
+                                                key={group.key}
+                                                role="group"
+                                            >
+                                                <span
+                                                    aria-hidden
+                                                    className={classes.tariffPeriodTitle}
+                                                >
+                                                    {formatPeriod(group.months, group.days, ru)}
+                                                </span>
+                                                {group.items.map((item) =>
+                                                    renderTariff(item, false)
+                                                )}
+                                            </div>
+                                        ) : (
+                                            renderTariff(group.items[0], true)
+                                        )
+                                    )}
                                     {!tariffs.length && (
                                         <button
                                             className={classes.secondaryButton}
@@ -907,7 +1006,14 @@ export const FrostLayout = (props: ILayoutProps) => {
                             rel="noopener noreferrer"
                             target="_blank"
                         >
-                            {ru ? 'Оплатить' : 'Pay'} {price} · {tariffLabel}
+                            <span className={classes.checkoutLabel}>
+                                <b>
+                                    {ru ? 'Оплатить' : 'Pay'} {price}
+                                </b>
+                                <small>
+                                    {[tariffLabel, tariffPeriodLabel].filter(Boolean).join(' · ')}
+                                </small>
+                            </span>
                         </a>
                     </div>
                 )}

@@ -11,5 +11,6 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 
 export function formatAmount(amount: number, currency: string): string {
     const symbol = CURRENCY_SYMBOLS[currency] ?? currency
-    return `${amount} ${symbol}`
+    const value = amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
+    return `${value} ${symbol}`
 }

@@ -1215,11 +1215,6 @@
     background: var(--fr-card);
 }
 
-.shopGroup[open],
-.shopGroup[data-open='true'] {
-    border-color: color-mix(in oklab, var(--fr-accent) 45%, var(--fr-line-2));
-}
-
 .shopSummary {
     display: flex;
     align-items: center;
@@ -1292,8 +1287,8 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    min-height: 52px;
-    padding: 8px 12px;
+    min-height: 56px;
+    padding: 10px 12px;
     border: 1px solid var(--fr-line-2);
     border-radius: var(--fr-control-radius);
     background: var(--fr-well);
@@ -1301,7 +1296,7 @@
 }
 
 .tariffSelected {
-    padding: 7px 11px;
+    padding: 9px 11px;
     border: 2px solid var(--fr-accent);
     background: color-mix(in oklab, var(--fr-accent) 12%, var(--fr-well));
 }
@@ -1345,11 +1340,105 @@
     font-weight: 400;
 }
 
-.tariff > span:not(.tariffRadio) {
+.tariffBody {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 5px;
     min-width: 0;
+}
+
+.tariffName {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
     font-size: 15px;
     font-weight: 700;
+    line-height: 1.25;
+}
+
+.tariffChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tariffChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 22px;
+    padding: 0 7px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--fr-text) 6%, transparent);
+    color: var(--fr-muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tariffChip > svg {
+    flex: none;
+    opacity: 0.85;
+}
+
+.tariffChipBoosted {
+    background: color-mix(in srgb, var(--fr-accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fr-accent) 38%, transparent);
+    color: var(--fr-accent-text);
+}
+
+.tariffChipBoosted > svg {
+    opacity: 1;
+}
+
+.tariffPeriod {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tariffPeriod + .tariff,
+.tariff + .tariffPeriod,
+.tariffPeriod + .tariffPeriod {
+    margin-top: 6px;
+}
+
+.tariffPeriodTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 2px 0;
+    color: var(--fr-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.tariffPeriodTitle::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--fr-line);
+}
+
+.tariffPriceBox {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    margin-left: auto;
+    text-align: right;
+}
+
+.tariffPriceBox > small {
+    color: var(--fr-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .tariff .tariffDescription {
@@ -1359,14 +1448,15 @@
 }
 
 .tariffPrice {
-    margin-left: auto;
     font-size: 16px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .tariffBadge {
     display: inline-flex;
+    flex: none;
     align-items: center;
     min-height: 22px;
     padding: 0 8px;
@@ -1385,6 +1475,25 @@
 .checkout > button,
 .checkout > a {
     width: 100%;
+}
+
+.checkoutLabel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 1.15;
+}
+
+.checkoutLabel > small {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.72;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .modal {
@@ -1776,7 +1885,7 @@
     }
 
     .appChoice:hover,
-    .tariff:hover {
+    .tariff:not(.tariffSelected):hover {
         border-color: color-mix(in srgb, var(--fr-accent) 48%, var(--fr-line-2));
     }
 
@@ -1834,5 +1943,16 @@
             box-shadow 150ms ease,
             color 150ms ease,
             opacity 150ms ease;
+    }
+
+    .tariff {
+        transition:
+            background-color 150ms ease,
+            border-color 150ms ease,
+            transform 120ms ease;
+    }
+
+    .tariff:active {
+        transform: scale(0.985);
     }
 }

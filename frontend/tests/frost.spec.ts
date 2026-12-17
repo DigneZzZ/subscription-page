@@ -323,7 +323,7 @@ test('Frost renewal uses configured tariff IDs and keeps configured reset availa
     await page.goto('/?layout=frost&reset=1')
     await page.getByRole('button', { name: 'Продлить', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Магазин', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: /3 месяца/ }).click()
+    await page.getByRole('radio', { name: /3 месяца/ }).click()
     await expect(page.getByRole('link', { name: /Оплатить/ })).toHaveAttribute(
         'href',
         '/api/pay?shortUuid=demo-obsidian&id=102'
@@ -567,7 +567,7 @@ test.describe('Frost traffic reset', () => {
         ).toBe(true)
         await renew.click()
         await expect(page.getByRole('heading', { name: 'Магазин', exact: true })).toBeVisible()
-        await page.getByRole('button', { name: /3 месяца/ }).click()
+        await page.getByRole('radio', { name: /3 месяца/ }).click()
         await expect(page.getByRole('link', { name: /Оплатить/ })).toHaveAttribute(
             'href',
             '/api/pay?shortUuid=demo-obsidian&id=102'
@@ -765,4 +765,46 @@ test('Frost opens SHM reset from an exhausted Home even with no subscription cat
         '/api/pay/reset?shortUuid=demo-obsidian'
     )
     await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Frost Shop groups SHM tariffs by period and shows compact features', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/?layout=frost&catalog=shm')
+    await page.getByRole('navigation').getByRole('button', { name: 'Магазин', exact: true }).click()
+    await page.getByRole('button', { name: /^Подписка от/ }).click()
+
+    const names = await page
+        .getByRole('radio')
+        .evaluateAll((items) => items.map((item) => item.querySelector('b')?.textContent))
+    expect(names).toEqual([
+        'VPN 1 PRO',
+        'VPN 1 PRO XL',
+        'VPN 1 ULTRA',
+        'VPN 3 PRO',
+        'VPN 3 PRO XL',
+        'VPN 6 PRO',
+        'VPN 6 PRO XL',
+        'VPN 12 PRO',
+        'VPN 12 XL PRO',
+        'Семейный MAX'
+    ])
+    await expect(page.getByRole('group', { name: '12 месяцев' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: /^VPN 1 PRO,/ })).toHaveAttribute(
+        'aria-checked',
+        'true'
+    )
+
+    const xl = page.getByRole('radio', { name: /^VPN 12 XL PRO/ })
+    await expect(xl).toContainText('900 ГБ')
+    await expect(xl).toContainText('617 ₽/мес')
+    await expect(xl).toContainText('−22%')
+    await expect(xl).not.toContainText('трафика')
+    await xl.click()
+    await expect(page.getByRole('link', { name: /Оплатить/ })).toHaveAttribute(
+        'href',
+        '/api/pay?shortUuid=demo-obsidian&id=1'
+    )
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true)
 })
