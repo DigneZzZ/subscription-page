@@ -811,6 +811,51 @@
     box-shadow: inset 0 0 0 1px rgb(0, 0, 0, 0.2);
 }
 
+.downloadButton,
+.connectButton {
+    position: relative;
+}
+
+.coachTip {
+    --coach-arrow-left: 50%;
+
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    width: max-content;
+    max-width: min(260px, calc(100vw - 32px));
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: var(--fr-text);
+    color: var(--fr-bg);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    box-shadow: 0 10px 28px -8px rgb(0, 0, 0, 0.55);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.coachTip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: var(--coach-arrow-left);
+    border: 8px solid transparent;
+    border-top-color: var(--fr-text);
+    transform: translateX(-50%);
+}
+
+.coachTip[data-align='start'] {
+    --coach-arrow-left: 26px;
+
+    left: 0;
+    transform: none;
+}
+
 .dock[data-renewal-needed] .connectButton {
     background: var(--fr-button);
     color: var(--fr-text) !important;
@@ -1924,6 +1969,19 @@
     background-image: linear-gradient(140deg, var(--fr-specular), transparent 46%);
 }
 
+@keyframes frost-coach-in {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+    }
+}
+
+@keyframes frost-coach-bob {
+    50% {
+        translate: 0 -4px;
+    }
+}
+
 @keyframes frost-enter {
     from {
         opacity: 0.45;
@@ -1954,5 +2012,11 @@
 
     .tariff:active {
         transform: scale(0.985);
+    }
+
+    .coachTip {
+        animation:
+            frost-coach-in 220ms cubic-bezier(0.23, 1, 0.32, 1),
+            frost-coach-bob 1.6s ease-in-out 220ms infinite;
     }
 }

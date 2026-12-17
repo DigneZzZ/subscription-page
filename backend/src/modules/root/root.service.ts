@@ -10,11 +10,9 @@ import { Logger } from '@nestjs/common';
 
 import { TRequestTemplateTypeKeys } from '@remnawave/backend-contract';
 
-import { CardLinkService } from '@common/cardlink/cardlink.service';
-import { PlategaService } from '@common/platega/platega.service';
+import { IPaymentOrder, PaymentProvidersService } from '@common/payments';
 import { AxiosService } from '@common/axios/axios.service';
 import { ITariff, ShmTariffsService } from '@common/shm';
-import { WataService } from '@common/wata/wata.service';
 import { IGNORED_HEADERS } from '@common/constants';
 import { sanitizeUsername } from '@common/utils';
 
@@ -48,9 +46,7 @@ export class RootService {
         private readonly jwtService: JwtService,
         private readonly axiosService: AxiosService,
         private readonly subpageConfigService: SubpageConfigService,
-        private readonly wataService: WataService,
-        private readonly plategaService: PlategaService,
-        private readonly cardLinkService: CardLinkService,
+        private readonly paymentProviders: PaymentProvidersService,
         private readonly shmTariffsService: ShmTariffsService,
     ) {
         this.isMarzbanLegacyLinkEnabled = this.configService.getOrThrow<boolean>(
@@ -161,6 +157,7 @@ export class RootService {
             { months: 3, envKey: 'TARIFF_3M' },
             { months: 6, envKey: 'TARIFF_6M' },
             { months: 12, envKey: 'TARIFF_12M' },
+            { months: 18, envKey: 'TARIFF_18M' },
         ];
 
         return tariffConfigs
@@ -191,12 +188,7 @@ export class RootService {
     public hasAnyPaymentProvider(): boolean {
         // In SHM mode the payment is handled by SHM (no subscription-page gateway creds needed),
         // so the SHM integration itself counts as a payment provider for button visibility.
-        return (
-            this.shmTariffsService.isEnabled ||
-            this.wataService.isEnabled ||
-            this.plategaService.isEnabled ||
-            this.cardLinkService.isEnabled
-        );
+        return this.shmTariffsService.isEnabled || this.paymentProviders.hasAny;
     }
 
     public async createPaymentForTariff(
@@ -342,64 +334,37 @@ export class RootService {
         const successRedirectUrl = this.configService.get<string>('PAYMENT_SUCCESS_URL');
         const failRedirectUrl = this.configService.get<string>('PAYMENT_FAIL_URL');
 
-        const providers: Array<'wata' | 'platega' | 'cardlink'> = [];
-        if (this.wataService.isEnabled) providers.push('wata');
-        if (this.plategaService.isEnabled) providers.push('platega');
-        if (this.cardLinkService.isEnabled) providers.push('cardlink');
-
+        const providers = [...this.paymentProviders.enabled];
         if (providers.length === 0) {
             return { ok: false, reason: 'no_providers' };
         }
 
+        // Spread load across all configured gateways; fall through to the next on failure.
         for (let i = providers.length - 1; i > 0; i--) {
             const j = randomInt(i + 1);
             [providers[i], providers[j]] = [providers[j], providers[i]];
         }
 
         for (const provider of providers) {
-            const ts = Date.now();
-            const orderId = `${orderPrefix}${shortUuid}_${orderToken}_${ts}`;
-            let url: string | null = null;
-            let cardLinkBillId: string | undefined;
+            const orderId = `${orderPrefix}${shortUuid}_${orderToken}_${Date.now()}`;
+            let order: IPaymentOrder | null = null;
 
             try {
-                if (provider === 'wata') {
-                    url = await this.wataService.createOrder({
-                        amount,
-                        currency,
-                        failRedirectUrl,
-                        orderId,
-                        successRedirectUrl,
-                    });
-                } else if (provider === 'platega') {
-                    url = await this.plategaService.createOrder({
-                        amount,
-                        currency,
-                        description,
-                        orderId,
-                        successRedirectUrl,
-                        failRedirectUrl,
-                    });
-                } else if (provider === 'cardlink') {
-                    const cardLinkResult = await this.cardLinkService.createOrder({
-                        amount,
-                        currency,
-                        description,
-                        failRedirectUrl,
-                        orderId,
-                        successRedirectUrl,
-                    });
-                    if (cardLinkResult) {
-                        url = cardLinkResult.url;
-                        cardLinkBillId = cardLinkResult.billId;
-                    }
-                }
+                order = await provider.createOrder({
+                    amount,
+                    currency,
+                    customerId: shortUuid,
+                    description,
+                    failRedirectUrl,
+                    orderId,
+                    successRedirectUrl,
+                });
             } catch (err) {
-                this.logger.error(`Provider ${provider} failed for order ${orderId}: ${err}`);
+                this.logger.error(`Provider ${provider.name} failed for order ${orderId}: ${err}`);
             }
 
-            if (url) {
-                this.logger.log(`Order ${orderId} created via ${provider}`);
+            if (order) {
+                this.logger.log(`Order ${orderId} created via ${provider.name}`);
                 this.sendPaymentWebhook({
                     type: webhookType,
                     orderId,
@@ -409,9 +374,12 @@ export class RootService {
                     currency,
                     shortUuid,
                     username,
-                    cardLinkBillId,
+                    provider: provider.name,
+                    paymentId: order.externalId,
+                    // Kept for existing webhook consumers.
+                    cardLinkBillId: provider.name === 'cardlink' ? order.externalId : undefined,
                 }).catch((e) => this.logger.error(`Webhook dispatch failed for ${orderId}: ${e}`));
-                return { ok: true, url };
+                return { ok: true, url: order.url };
             }
         }
 
@@ -481,6 +449,8 @@ export class RootService {
         currency: string;
         shortUuid: string;
         username: string;
+        provider: string;
+        paymentId?: string;
         cardLinkBillId?: string;
     }): Promise<{ ok: boolean; reason?: string }> {
         const webhookUrl = this.configService.get<string>('PAYMENT_WEBHOOK_URL');

@@ -2,11 +2,9 @@ import { ConfigModule } from '@nestjs/config';
 import { Module } from '@nestjs/common';
 
 import { validateEnvConfig } from '@common/utils/validate-env-config';
-import { CardLinkModule } from '@common/cardlink/cardlink.module';
-import { PlategaModule } from '@common/platega/platega.module';
 import { configSchema, Env } from '@common/config/app-config';
 import { AxiosModule } from '@common/axios/axios.module';
-import { WataModule } from '@common/wata/wata.module';
+import { PaymentsModule } from '@common/payments';
 import { ShmModule } from '@common/shm';
 
 import { SubscriptionPageBackendModule } from '@modules/subscription-page-backend.modules';
@@ -14,9 +12,7 @@ import { SubscriptionPageBackendModule } from '@modules/subscription-page-backen
 @Module({
     imports: [
         AxiosModule,
-        WataModule,
-        PlategaModule,
-        CardLinkModule,
+        PaymentsModule,
         ShmModule,
         ConfigModule.forRoot({
             isGlobal: true,

@@ -808,3 +808,27 @@ test('Frost Shop groups SHM tariffs by period and shows compact features', async
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
 })
+
+test('Frost coach hints point to download, then connect, until connect is tapped', async ({
+    page
+}) => {
+    await page.clock.install()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/?layout=frost')
+    const tip = page.locator('[class*="coachTip"]')
+    await expect(tip).toHaveCount(0)
+
+    await page.clock.runFor(2100)
+    await expect(tip).toHaveText('Скачайте приложение здесь')
+    await page.clock.runFor(2000)
+    await expect(tip).toHaveText('После установки нажмите сюда')
+
+    const connect = page.getByRole('link', { name: /^Подключиться в/ })
+    await connect.evaluate((link) => link.addEventListener('click', (e) => e.preventDefault()))
+    await connect.click()
+    await expect(tip).toHaveCount(0)
+
+    await page.reload()
+    await page.clock.runFor(5000)
+    await expect(tip).toHaveCount(0)
+})

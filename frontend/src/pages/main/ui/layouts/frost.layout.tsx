@@ -61,6 +61,7 @@ import { FrostHomeScreen } from './frost-home-screen'
 import { FrostTimeline } from './frost-timeline'
 import { LanguageFooter } from './summary-cards'
 import { FrostDevices } from './frost-devices'
+import { useFrostCoach } from './frost-coach'
 import theme from './frost-theme.module.css'
 import { FrostShare } from './frost-share'
 import classes from './frost.module.css'
@@ -267,6 +268,21 @@ export const FrostLayout = (props: ILayoutProps) => {
     const isExpired =
         summary.userStatus === 'EXPIRED' ||
         (!summary.isIndefinite && expiresValid && summary.expiresAt <= now)
+    const coach = useFrostCoach({
+        enabled:
+            view === 'home' &&
+            Boolean(activeApp) &&
+            !instructionsOpen &&
+            !(isExpired && hasPayment),
+        hasDownload: Boolean(download)
+    })
+    const coachConnectTip = coach.step === 'connect' && (
+        <span aria-hidden className={classes.coachTip}>
+            {download
+                ? local('После установки нажмите сюда', 'After installing, tap here')
+                : local('Нажмите, чтобы подключиться', 'Tap here to connect')}
+        </span>
+    )
     const canResetFromHome = !isExpired && trafficState === 'exhausted' && reset.visible
     const expiryLabel = isExpired
         ? local('Действовала до', 'Was valid until')
@@ -973,27 +989,43 @@ export const FrostLayout = (props: ILayoutProps) => {
                                 <span className={classes.downloadLabel}>
                                     {ru ? 'Скачать приложение' : 'Download app'}
                                 </span>
+                                {coach.step === 'download' && (
+                                    <span
+                                        aria-hidden
+                                        className={classes.coachTip} data-align="start"
+                                    >
+                                        {ru ? 'Скачайте приложение здесь' : 'Download the app here'}
+                                    </span>
+                                )}
                             </a>
                         )}
                         {connectUrl ? (
                             <a
                                 className={classes.connectButton}
                                 href={connectUrl}
-                                onClick={() => setConnectAttempt((attempt) => attempt + 1)}
+                                onClick={() => {
+                                    coach.complete()
+                                    setConnectAttempt((attempt) => attempt + 1)
+                                }}
                             >
                                 <AppIcon name={activeApp.name} />
                                 <span>
                                     {ru ? 'Подключиться в' : 'Connect to'} {activeApp.name}
                                 </span>
+                                {coachConnectTip}
                             </a>
                         ) : (
                             <button
                                 className={classes.connectButton}
-                                onClick={() => setInstructionsOpen(true)}
+                                onClick={() => {
+                                    coach.complete()
+                                    setInstructionsOpen(true)
+                                }}
                                 type="button"
                             >
                                 <AppIcon name={activeApp.name} />
                                 {ru ? 'Как подключиться' : 'How to connect'}
+                                {coachConnectTip}
                             </button>
                         )}
                     </div>

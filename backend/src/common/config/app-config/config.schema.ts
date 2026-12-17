@@ -125,6 +125,11 @@ export const configSchema = z
             .optional()
             .transform((v) => (v && v.length > 0 ? parseFloat(v) : undefined))
             .refine((v) => v === undefined || !isNaN(v), 'TARIFF_12M must be a valid number'),
+        TARIFF_18M: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? parseFloat(v) : undefined))
+            .refine((v) => v === undefined || !isNaN(v), 'TARIFF_18M must be a valid number'),
         TARIFF_CURRENCY: z
             .string()
             .optional()
@@ -184,6 +189,38 @@ export const configSchema = z
             .string()
             .default('0')
             .transform((v) => (v === '1' ? 1 : 0)),
+
+        // AVANS payment gateway (https://avans.pro)
+        AVANS_API_KEY: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
+        AVANS_METHODS: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
+
+        // 1Payment payment gateway (https://1payment.com)
+        ONEPAYMENT_PARTNER_ID: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
+        ONEPAYMENT_PROJECT_ID: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
+        ONEPAYMENT_API_KEY: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
+        ONEPAYMENT_RECURRING: z
+            .string()
+            .default('false')
+            .transform((v) => v === 'true' || v === '1'),
+        ONEPAYMENT_SHOP_URL: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.length > 0 ? v : undefined)),
 
         // Webhook for payment notifications
         PAYMENT_WEBHOOK_URL: z
@@ -304,17 +341,22 @@ export const configSchema = z
             data.SHM_INTEGRATION_ENABLED && data.SHM_TARIFFS_URL && data.SHM_TARIFF_CATEGORY,
         );
         if (
-            (data.WATA_API_KEY || data.PLATEGA_MERCHANT_ID || data.CARDLINK_API_KEY) &&
+            (data.WATA_API_KEY ||
+                data.PLATEGA_MERCHANT_ID ||
+                data.CARDLINK_API_KEY ||
+                data.AVANS_API_KEY ||
+                data.ONEPAYMENT_API_KEY) &&
             !data.TARIFF_1M &&
             !data.TARIFF_3M &&
             !data.TARIFF_6M &&
             !data.TARIFF_12M &&
+            !data.TARIFF_18M &&
             !shmTariffsConfigured
         ) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message:
-                    'At least one TARIFF (1M, 3M, 6M, or 12M), or SHM tariffs ' +
+                    'At least one TARIFF (1M, 3M, 6M, 12M, or 18M), or SHM tariffs ' +
                     '(SHM_TARIFFS_URL + SHM_TARIFF_CATEGORY), is required when a payment provider is enabled',
                 path: ['TARIFF_1M'],
             });
@@ -339,6 +381,21 @@ export const configSchema = z
                 message: 'CARDLINK_API_KEY is required when CARDLINK_SHOP_ID is set',
                 path: ['CARDLINK_API_KEY'],
             });
+        }
+        const onePaymentKeys = [
+            'ONEPAYMENT_PARTNER_ID',
+            'ONEPAYMENT_PROJECT_ID',
+            'ONEPAYMENT_API_KEY',
+            'ONEPAYMENT_SHOP_URL',
+        ] as const;
+        if (onePaymentKeys.some((key) => data[key])) {
+            for (const key of onePaymentKeys.filter((name) => !data[name])) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: `${key} is required when 1Payment (ONEPAYMENT_*) is configured`,
+                    path: [key],
+                });
+            }
         }
         if (data.TELEGRAM_BOT_TOKEN && data.INTERNAL_JWT_SECRET.length < 32) {
             // Not a hard failure (would break existing installs on upgrade), but the
