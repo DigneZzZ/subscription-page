@@ -106,6 +106,27 @@ export function RootLayout() {
             supportDiv.remove()
         }
 
+        const offerDiv = document.getElementById('ofr')
+        if (offerDiv) {
+            const offerData = offerDiv.dataset.offer ?? ''
+            if (offerData) {
+                try {
+                    // UTF-8 decode for the same reason as the tariffs above.
+                    const offer = JSON.parse(
+                        new TextDecoder('utf-8').decode(
+                            Uint8Array.from(atob(offerData), (ch) => ch.charCodeAt(0))
+                        )
+                    )
+                    if (typeof offer?.url === 'string' && offer.url) {
+                        supportActions.setOffer({ url: offer.url, text: offer.text || '' })
+                    }
+                } catch {
+                    consola.error('Failed to parse offer config')
+                }
+            }
+            offerDiv.remove()
+        }
+
         const hwidDiv = document.getElementById('hwid')
         if (hwidDiv) {
             const hwidData = hwidDiv.dataset.hwid ?? ''

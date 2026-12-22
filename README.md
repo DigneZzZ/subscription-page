@@ -17,6 +17,10 @@ Configure the theme and layout via environment variables:
 
 **Note:** Layouts other than `classic` render their own subscription summary; `uiConfig.subscriptionInfoBlockType` applies to `classic` only.
 
+## Offer link
+
+`OFFER_URL` adds a footer link to an external page (public offer, terms) in every layout; it opens in a new tab. `OFFER_TEXT` sets the link text; when empty, "Public offer" in the page language is used.
+
 ## Chatwoot live chat
 
 An optional floating support chat powered by a self-hosted [Chatwoot](https://www.chatwoot.com/) Website inbox. The widget renders only when both the base URL and the website token are set.

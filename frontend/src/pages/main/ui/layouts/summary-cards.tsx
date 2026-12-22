@@ -3,7 +3,6 @@ import {
     Badge,
     Box,
     Button,
-    Center,
     CopyButton,
     Group,
     Image,
@@ -11,10 +10,10 @@ import {
     Stack,
     Text
 } from '@mantine/core'
-import { modals } from '@mantine/modals'
-import { renderSVG } from 'uqr'
 import { IconCopy, IconQrcode } from '@tabler/icons-react'
+import { modals } from '@mantine/modals'
 import { ReactNode } from 'react'
+import { renderSVG } from 'uqr'
 import clsx from 'clsx'
 
 import {
@@ -27,10 +26,11 @@ import { useSubscriptionSummary } from '@entities/subscription-summary'
 import { useSubscription } from '@entities/subscription-info-store'
 import { InstallationGuideConnector } from '@widgets/main'
 import { formatDate } from '@shared/utils/config-parser'
+import { useOffer } from '@entities/support-store'
 import { getLayoutStrings } from '@shared/i18n'
+import { vibrate } from '@shared/utils/vibrate'
 import { useTranslation } from '@shared/hooks'
 import { getQrColors } from '@shared/utils'
-import { vibrate } from '@shared/utils/vibrate'
 
 import { ILayoutProps } from './layout-props.interface'
 import classes from './layouts.module.css'
@@ -245,20 +245,31 @@ export const InstallGuide = (props: ILayoutProps) => {
     )
 }
 
-/** Centered language picker — the common footer for every layout. */
+/** Offer link and language picker — the common footer for every layout. */
 export const LanguageFooter = () => {
     const config = useAppConfig()
     const currentLang = useCurrentLang()
     const { setLanguage } = useAppConfigStoreActions()
+    const offer = useOffer()
 
     return (
-        <Center>
+        <Box className={classes.pageFooter}>
             <LanguagePicker
                 currentLang={currentLang}
                 locales={config.locales}
                 onLanguageChange={setLanguage}
             />
-        </Center>
+            {offer && (
+                <a
+                    className={classes.offerLink}
+                    href={offer.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                >
+                    {offer.text || getLayoutStrings(currentLang).publicOffer}
+                </a>
+            )}
+        </Box>
     )
 }
 

@@ -306,6 +306,9 @@ const server = createServer(async (req, res) => {
                         })
                         : '',
                 supportEmail: options.get('support') === 'email' ? 'support@example.test' : '',
+                offerData: options.has('offer')
+                    ? base64({ url: 'https://legal.example/offer', text: options.get('offer') })
+                    : '',
                 hwidData: base64({ enabled: true }),
                 metaTitle: 'Geolog VPN — preview',
                 metaDescription: 'Local synthetic preview',

@@ -104,6 +104,20 @@ export const configSchema = z
             )
             .transform((v: string | undefined) => (v && v.length > 0 ? v : undefined)),
 
+        // Footer link to an external page with the public offer / terms (all layouts)
+        OFFER_URL: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+            .refine(
+                (v) => v === undefined || (/^https?:\/\//i.test(v) && URL.canParse(v)),
+                'OFFER_URL must be a valid http:// or https:// URL',
+            ),
+        OFFER_TEXT: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined)),
+
         // Shared tariff settings
         TARIFF_1M: z
             .string()

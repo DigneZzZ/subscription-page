@@ -375,6 +375,10 @@
         flex-direction: column;
         align-items: flex-start;
     }
+
+    .footer > div {
+        align-items: flex-start;
+    }
 }
 
 @media (max-width: 450px) {

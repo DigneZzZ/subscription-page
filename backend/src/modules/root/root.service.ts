@@ -653,6 +653,16 @@ export class RootService {
                 themeBackground.colorScheme,
             );
 
+            const offerUrl = this.configService.get<string>('OFFER_URL');
+            const offerData = offerUrl
+                ? Buffer.from(
+                      JSON.stringify({
+                          url: offerUrl,
+                          text: this.configService.get<string>('OFFER_TEXT') ?? '',
+                      }),
+                  ).toString('base64')
+                : '';
+
             res.render('index', {
                 metaTitle: baseSettings.metaTitle,
                 metaDescription: baseSettings.metaDescription,
@@ -661,6 +671,7 @@ export class RootService {
                 paymentTariffs,
                 paymentReset,
                 supportEmail: baseSettings.supportEmail,
+                offerData,
                 ...chatwoot,
                 hwidData,
                 uiPreset: Buffer.from(

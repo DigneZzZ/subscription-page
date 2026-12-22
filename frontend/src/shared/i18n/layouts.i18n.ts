@@ -7,6 +7,7 @@ export interface ILayoutStrings {
     management: string
     perDays: (days: number) => string
     platform: string
+    publicOffer: string
     recommended: string
     renew: string
     reserveHeadline: (pct: number) => string
@@ -30,6 +31,7 @@ const STRINGS: Record<Lang, ILayoutStrings> = {
         management: 'Management',
         perDays: (days) => `in ${days} d.`,
         platform: 'Platform',
+        publicOffer: 'Public offer',
         recommended: 'Recommended',
         renew: 'Renew subscription',
         reserveHeadline: (pct) => `${pct}% in reserve`,
@@ -49,6 +51,7 @@ const STRINGS: Record<Lang, ILayoutStrings> = {
         management: 'Управление',
         perDays: (days) => `через ${days} дн.`,
         platform: 'Платформа',
+        publicOffer: 'Публичная оферта',
         recommended: 'Рекомендуем',
         renew: 'Продлить подписку',
         reserveHeadline: (pct) => `${pct}% в запасе`,
@@ -68,6 +71,7 @@ const STRINGS: Record<Lang, ILayoutStrings> = {
         management: 'مدیریت',
         perDays: (days) => `تا ${days} روز`,
         platform: 'پلتفرم',
+        publicOffer: 'شرایط ارائه خدمات',
         recommended: 'پیشنهادی',
         renew: 'تمدید اشتراک',
         reserveHeadline: (pct) => `${pct}٪ ذخیره`,
@@ -87,6 +91,7 @@ const STRINGS: Record<Lang, ILayoutStrings> = {
         management: 'Gestion',
         perDays: (days) => `dans ${days} j`,
         platform: 'Plateforme',
+        publicOffer: 'Conditions générales',
         recommended: 'Recommandé',
         renew: "Renouveler l'abonnement",
         reserveHeadline: (pct) => `${pct}% en réserve`,
@@ -106,6 +111,7 @@ const STRINGS: Record<Lang, ILayoutStrings> = {
         management: '管理',
         perDays: (days) => `${days} 天后`,
         platform: '平台',
+        publicOffer: '服务条款',
         recommended: '推荐',
         renew: '续订订阅',
         reserveHeadline: (pct) => `剩余 ${pct}%`,
