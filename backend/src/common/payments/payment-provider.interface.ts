@@ -11,6 +11,8 @@ export interface ICreatePaymentOrderParams {
     description?: string;
     /** Stable payer id (shortUuid) for providers that require one (anti-fraud). */
     customerId?: string;
+    /** Buyer's email from the panel, for fiscal receipts. */
+    customerEmail?: string;
     successRedirectUrl?: string;
     failRedirectUrl?: string;
 }

@@ -18,6 +18,18 @@ const isTrustProxy = (val: string): boolean => {
 const REQUIRED_REMNAWAVE_API_TOKEN_MESSAGE =
     'Remnawave Dashboard → Remnawave Settings → API Tokens. Create a new API Token and set it in the .env file.';
 
+// Methods YooKassa accepts without extra buyer data in the request.
+const YOOKASSA_METHODS = [
+    'bank_card',
+    'sbp',
+    'sberbank',
+    'tinkoff_bank',
+    'yoo_money',
+    'alfa_pay',
+    'sber_loan',
+    'sber_bnpl',
+];
+
 export const configSchema = z
     .object({
         APP_PORT: z
@@ -236,6 +248,57 @@ export const configSchema = z
             .optional()
             .transform((v) => (v && v.length > 0 ? v : undefined)),
 
+        // YooKassa payment gateway (https://yookassa.ru)
+        YOOKASSA_SHOP_ID: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined)),
+        YOOKASSA_SECRET_KEY: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined)),
+        YOOKASSA_RETURN_URL: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+            .refine(
+                (v) => v === undefined || (/^https?:\/\//i.test(v) && URL.canParse(v)),
+                'YOOKASSA_RETURN_URL must be a valid http:// or https:// URL',
+            ),
+        YOOKASSA_METHOD: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim().toLowerCase() : undefined))
+            .refine(
+                (v) => v === undefined || YOOKASSA_METHODS.includes(v),
+                `YOOKASSA_METHOD must be one of: ${YOOKASSA_METHODS.join(', ')}`,
+            ),
+        // 54-FZ receipts: setting the VAT code turns them on
+        YOOKASSA_VAT_CODE: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? Number(v) : undefined))
+            .refine(
+                (v) => v === undefined || (Number.isInteger(v) && v >= 1 && v <= 12),
+                'YOOKASSA_VAT_CODE must be an integer between 1 and 12',
+            ),
+        YOOKASSA_TAX_SYSTEM_CODE: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? Number(v) : undefined))
+            .refine(
+                (v) => v === undefined || (Number.isInteger(v) && v >= 1 && v <= 6),
+                'YOOKASSA_TAX_SYSTEM_CODE must be an integer between 1 and 6',
+            ),
+        YOOKASSA_RECEIPT_EMAIL: z
+            .string()
+            .optional()
+            .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+            .refine(
+                (v) => v === undefined || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+                'YOOKASSA_RECEIPT_EMAIL must be a valid email address',
+            ),
+
         // Webhook for payment notifications
         PAYMENT_WEBHOOK_URL: z
             .string()
@@ -359,7 +422,8 @@ export const configSchema = z
                 data.PLATEGA_MERCHANT_ID ||
                 data.CARDLINK_API_KEY ||
                 data.AVANS_API_KEY ||
-                data.ONEPAYMENT_API_KEY) &&
+                data.ONEPAYMENT_API_KEY ||
+                data.YOOKASSA_SHOP_ID) &&
             !data.TARIFF_1M &&
             !data.TARIFF_3M &&
             !data.TARIFF_6M &&
@@ -395,6 +459,33 @@ export const configSchema = z
                 message: 'CARDLINK_API_KEY is required when CARDLINK_SHOP_ID is set',
                 path: ['CARDLINK_API_KEY'],
             });
+        }
+        if (data.YOOKASSA_SHOP_ID || data.YOOKASSA_SECRET_KEY) {
+            for (const key of ['YOOKASSA_SHOP_ID', 'YOOKASSA_SECRET_KEY'] as const) {
+                if (data[key]) continue;
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: `${key} is required when YooKassa (YOOKASSA_*) is configured`,
+                    path: [key],
+                });
+            }
+            if (!data.YOOKASSA_RETURN_URL && !data.PAYMENT_SUCCESS_URL) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message:
+                        'YooKassa requires a return URL: set YOOKASSA_RETURN_URL or PAYMENT_SUCCESS_URL',
+                    path: ['YOOKASSA_RETURN_URL'],
+                });
+            }
+            if (data.YOOKASSA_VAT_CODE !== undefined && !data.YOOKASSA_RECEIPT_EMAIL) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message:
+                        'YOOKASSA_RECEIPT_EMAIL is required when YOOKASSA_VAT_CODE is set ' +
+                        '(used for buyers without an email in the panel)',
+                    path: ['YOOKASSA_RECEIPT_EMAIL'],
+                });
+            }
         }
         const onePaymentKeys = [
             'ONEPAYMENT_PARTNER_ID',

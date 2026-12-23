@@ -3,6 +3,7 @@ import { Global, Module } from '@nestjs/common';
 import { PAYMENT_PROVIDERS, PaymentProvidersService } from './payment-providers.service';
 import { OnePaymentProvider } from './providers/onepayment.provider';
 import { CardLinkProvider } from './providers/cardlink.provider';
+import { YooKassaProvider } from './providers/yookassa.provider';
 import { IPaymentProvider } from './payment-provider.interface';
 import { PlategaProvider } from './providers/platega.provider';
 import { AvansProvider } from './providers/avans.provider';
@@ -15,6 +16,7 @@ const PAYMENT_PROVIDER_CLASSES = [
     CardLinkProvider,
     AvansProvider,
     OnePaymentProvider,
+    YooKassaProvider,
 ];
 
 @Global()

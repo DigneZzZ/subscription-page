@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 
 import { OnePaymentProvider, signOnePayment } from './providers/onepayment.provider';
 import { PaymentProvidersService } from './payment-providers.service';
+import { YooKassaProvider } from './providers/yookassa.provider';
 import { AvansProvider } from './providers/avans.provider';
 import { WataProvider } from './providers/wata.provider';
 
@@ -14,7 +15,7 @@ jest.mock('axios', () => {
 });
 
 const post = axios.post as jest.Mock;
-const config = (env: Record<string, boolean | string | undefined>) =>
+const config = (env: Record<string, boolean | number | string | undefined>) =>
     ({ get: (key: string) => env[key] }) as unknown as ConfigService;
 
 const order = {
@@ -121,6 +122,80 @@ describe('AvansProvider', () => {
         const provider = new AvansProvider(config({ AVANS_API_KEY: 'sk_test_1' }));
         expect(await provider.createOrder({ ...order, currency: 'USD' })).toBeNull();
         expect(post).not.toHaveBeenCalled();
+    });
+});
+
+describe('YooKassaProvider', () => {
+    const env = {
+        YOOKASSA_SHOP_ID: '100500',
+        YOOKASSA_SECRET_KEY: 'test_key',
+        PAYMENT_SUCCESS_URL: 'https://example.com/ok',
+    };
+    const create = (extra: Record<string, number | string> = {}, orderExtra = {}) => {
+        post.mockResolvedValue({
+            data: {
+                id: 'pay_1',
+                status: 'pending',
+                confirmation: { type: 'redirect', confirmation_url: 'https://yoomoney.ru/pay' },
+            },
+        });
+        return new YooKassaProvider(config({ ...env, ...extra })).createOrder({
+            ...order,
+            ...orderExtra,
+        });
+    };
+
+    it('is disabled without keys or a return url', () => {
+        expect(new YooKassaProvider(config(env)).isEnabled).toBe(true);
+        for (const key of Object.keys(env)) {
+            expect(new YooKassaProvider(config({ ...env, [key]: undefined })).isEnabled).toBe(
+                false,
+            );
+        }
+    });
+
+    it('creates a captured redirect payment', async () => {
+        expect(await create()).toEqual({ url: 'https://yoomoney.ru/pay', externalId: 'pay_1' });
+        const [url, body, options] = post.mock.calls[0];
+        expect(url).toBe('https://api.yookassa.ru/v3/payments');
+        expect(body).toEqual({
+            amount: { value: '499.00', currency: 'RUB' },
+            capture: true,
+            confirmation: { type: 'redirect', return_url: 'https://example.com/ok' },
+            description: 'Оплата подписки',
+            metadata: { orderId: order.orderId },
+        });
+        expect(options.auth).toEqual({ username: '100500', password: 'test_key' });
+        expect(options.headers['Idempotence-Key'].length).toBeLessThanOrEqual(64);
+    });
+
+    it('passes the method, own return url and receipt', async () => {
+        const extra = {
+            YOOKASSA_METHOD: 'sbp',
+            YOOKASSA_RETURN_URL: 'https://example.com/back',
+            YOOKASSA_VAT_CODE: 1,
+            YOOKASSA_RECEIPT_EMAIL: 'shop@example.com',
+        };
+        await create(extra);
+        await create(extra, { customerEmail: 'buyer@example.com' });
+        const [fallback, own] = post.mock.calls.map((call) => call[1]);
+        expect(fallback).toMatchObject({
+            payment_method_data: { type: 'sbp' },
+            confirmation: { return_url: 'https://example.com/back' },
+            receipt: {
+                customer: { email: 'shop@example.com' },
+                items: [{ quantity: 1, vat_code: 1, amount: { value: '499.00' } }],
+            },
+        });
+        expect(own.receipt.customer.email).toBe('buyer@example.com');
+    });
+
+    it('returns null when the API fails or gives no url', async () => {
+        const provider = new YooKassaProvider(config(env));
+        post.mockRejectedValueOnce(new Error('boom'));
+        expect(await provider.createOrder(order)).toBeNull();
+        post.mockResolvedValueOnce({ data: { id: 'pay_2', status: 'canceled' } });
+        expect(await provider.createOrder(order)).toBeNull();
     });
 });
 

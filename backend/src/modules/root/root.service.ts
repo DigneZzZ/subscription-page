@@ -353,6 +353,7 @@ export class RootService {
                 order = await provider.createOrder({
                     amount,
                     currency,
+                    customerEmail: userInfo.email ?? undefined,
                     customerId: shortUuid,
                     description,
                     failRedirectUrl,
